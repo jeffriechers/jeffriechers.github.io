@@ -9,7 +9,7 @@ let rssData = null;
 let activeCategory = null;
 let activeVendor = null;
 let retentionDays = 30;
-
+let currentView = 'latest';
 
 async function loadNews() {
 
@@ -52,6 +52,71 @@ async function loadNews() {
 
         console.error(error);
     }
+}
+
+function getCurrentEntries() {
+
+    //
+    // Latest view
+    //
+
+    if (currentView === 'latest') {
+
+        return getAllEntries()
+            .slice(0, 25);
+    }
+
+    //
+    // All view
+    //
+
+    if (currentView === 'all') {
+
+        return getAllEntries();
+    }
+
+    //
+    // Category view
+    //
+
+    if (
+        currentView === 'category' &&
+        activeCategory
+    ) {
+
+        const category =
+            rssData.categories[
+                activeCategory
+            ];
+
+        let entries =
+            category.items;
+
+        if (activeVendor) {
+
+            entries =
+                entries.filter(
+                    item =>
+                        item.vendor ===
+                        activeVendor
+                );
+        }
+
+        entries =
+            applyDateFilter(
+                entries
+            );
+
+        return entries.map(
+            item => ({
+                ...item,
+                categoryTitle:
+                    category.title
+            })
+        );
+    }
+
+    return getAllEntries();
 }
 
 function applyDateFilter(entries) {
@@ -151,6 +216,7 @@ function renderLayout() {
             onclick="
                 setActiveButton(this);
                 activeCategory = null;
+                currentView='latest';
                 activeVendor = null;
                 clearVendorBar();
                 renderLatestEntries();
@@ -165,6 +231,7 @@ function renderLayout() {
             onclick="
                 setActiveButton(this);
                 activeCategory = null;
+                currentView='latest';
                 activeVendor = null;
                 clearVendorBar();
                 renderAllCategories();
@@ -591,7 +658,7 @@ function renderAllCategories() {
 }
 
 function renderCategory(categoryId) {
-
+    currentView = 'category';
     activeCategory = categoryId;
 
     const category =
@@ -852,34 +919,46 @@ function cleanSummary(summary) {
 function searchEntries() {
 
     const search =
-        document
-            .getElementById(
-                'rss-search'
-            )
-            .value
-            .toLowerCase();
 
-const entries =
-    applyDateFilter(
-        getAllEntries()
+    document
+    .getElementById(
+    'rss-search'
     )
+    .value
+    .toLowerCase();
 
-        .filter(item =>
+    const entries =
+
+    getCurrentEntries()
+
+    .filter(item =>
 
             item.title
-                .toLowerCase()
+                ?.toLowerCase()
                 .includes(search)
 
             ||
 
             item.source
-                .toLowerCase()
+                ?.toLowerCase()
                 .includes(search)
 
             ||
 
             item.product
-                .toLowerCase()
+                ?.toLowerCase()
+                .includes(search)
+
+            ||
+
+            item.vendor
+                ?.toLowerCase()
+                .includes(search)
+
+            ||
+
+            item.summary
+                ?.toLowerCase()
                 .includes(search)
         );
 
